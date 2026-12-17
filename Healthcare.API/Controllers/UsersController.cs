@@ -1,13 +1,14 @@
 ﻿using Healthcare.Application.DTOs;
 using Healthcare.Infrastructure;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Healthcare.Application.DTOs;
 
 namespace Healthcare.API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize(Roles = "Admin")]
 public class UsersController : ControllerBase
 {
     private readonly ApplicationDbContext _context;
@@ -16,6 +17,7 @@ public class UsersController : ControllerBase
     {
         _context = context;
     }
+
     [HttpGet]
     public async Task<IActionResult> GetAllUsers()
     {
@@ -33,6 +35,7 @@ public class UsersController : ControllerBase
 
         return Ok(users);
     }
+
     [HttpGet("{id}")]
     public async Task<IActionResult> GetUserById(int id)
     {
@@ -51,28 +54,23 @@ public class UsersController : ControllerBase
 
         if (user == null)
         {
-            return NotFound(new
-            {
-                Message = "User not found."
-            });
+            return NotFound(new { Message = "User not found." });
         }
 
         return Ok(user);
     }
+
     [HttpPut("{id}")]
     public async Task<IActionResult> UpdateUser(
-    int id,
-    [FromBody] UpdateUserRequest request)
+        int id,
+        [FromBody] UpdateUserRequest request)
     {
         var user = await _context.Users
             .FirstOrDefaultAsync(u => u.UserId == id);
 
         if (user == null)
         {
-            return NotFound(new
-            {
-                Message = "User not found."
-            });
+            return NotFound(new { Message = "User not found." });
         }
 
         var emailExists = await _context.Users
@@ -101,6 +99,7 @@ public class UsersController : ControllerBase
             PhoneNumber = user.PhoneNumber
         });
     }
+
     [HttpPatch("{id}/deactivate")]
     public async Task<IActionResult> DeactivateUser(int id)
     {
@@ -109,10 +108,7 @@ public class UsersController : ControllerBase
 
         if (user == null)
         {
-            return NotFound(new
-            {
-                Message = "User not found."
-            });
+            return NotFound(new { Message = "User not found." });
         }
 
         if (!user.IsActive)
@@ -134,6 +130,4 @@ public class UsersController : ControllerBase
             IsActive = user.IsActive
         });
     }
-    
-
 }

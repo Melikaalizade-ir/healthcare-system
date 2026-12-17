@@ -91,7 +91,19 @@ public class AuthService : IAuthService
             RoleId = patientRole.RoleId
         };
 
+        var patientProfile = new PatientProfile
+        {
+            PatientId = user.UserId
+        };
+        var medicalRecord = new MedicalRecord
+        {
+            PatientId = user.UserId,
+            CreatedAt = DateTime.UtcNow,
+            LastUpdatedAt = DateTime.UtcNow
+        };
         _context.UserRoles.Add(userRole);
+        _context.PatientProfiles.Add(patientProfile);
+        _context.MedicalRecords.Add(medicalRecord);
 
         await _context.SaveChangesAsync();
 

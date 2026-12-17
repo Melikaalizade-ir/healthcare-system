@@ -1,0 +1,35 @@
+﻿@using Healthcare.Application.DTOs;
+@using static System.Net.Mime.MediaTypeNames;
+@using Healthcare.Blazor.Services;
+@page "/patient-profile"
+
+@inject PatientApiService PatientService
+
+<h3>پروفایل بیمار</h3>
+
+@if (patient == null)
+{
+    <p>در حال دریافت اطلاعات بیمار...</p>
+}
+else
+{
+    <div class= "card p-4 mt-3">
+        <h5> اطلاعات شخصی </h5>
+
+        <p><strong> نام و نام خانوادگی:</strong> @patient.FullName </p>
+        <p><strong> ایمیل:</strong>@patient.Email </p>>
+        <p><strong> شماره تماس:</strong>@patient.PhoneNumber </p>>
+        <p><strong> تاریخ تولد:</strong>@patient.BirthDate </p>
+        <p><strong> جنسیت:</strong> @patient.Gender </p>
+        <p><strong> گروه خونی:</strong>@patient.BloodType </p>
+        <p><strong> آدرس:</strong>@patient.Address </p>
+    </div>
+}
+@code {
+    private PatientProfileResponse? patient;
+
+protected override async Task OnInitializedAsync()
+{
+    patient = await PatientService.GetMyProfileAsync();
+}
+}

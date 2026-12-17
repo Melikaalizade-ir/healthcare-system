@@ -16,9 +16,16 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 );
 
 // Register Auth Service
+builder.Services.AddScoped<IHealthcareAgentService, HealthcareAgentService>();
+builder.Services.AddScoped<ISymptomConversationService, SymptomConversationService>();
+builder.Services.AddScoped<ISymptomAnalysisService, SymptomAnalysisService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
-
+builder.Services.AddScoped<IPatientProfileService, PatientProfileService>();
+builder.Services.AddScoped<IMedicalRecordService, MedicalRecordService>();
 // JWT Configuration
+
+builder.Services.AddScoped<ChatbotService>();
+builder.Services.AddHttpClient<GeminiService>();
 var jwtSettings = builder.Configuration.GetSection("Jwt");
 
 var key = Encoding.UTF8.GetBytes(

@@ -1,0 +1,350 @@
+﻿@page "/chatbot"
+
+@rendermode InteractiveServer
+
+@using Healthcare.Application.DTOs
+
+@using Healthcare.Blazor.Services
+
+@inject ChatbotApiService ChatbotService
+@inject AuthService Auth
+@inject NavigationManager Navigation
+
+<PageTitle>دستیار هوشمند سلامت</PageTitle>
+
+<div class="container py-4">
+
+    <div class="row g-4">
+
+        <div class="col-md-4">
+
+            <div class="card shadow-sm">
+
+                <div class="card-header">
+
+                    <h5>تاریخچه گفتگوها</h5>
+
+                </div>
+
+                <div class="card-body">
+
+                    @if (sessions == null)
+
+                    {
+
+                        <p>در حال دریافت گفتگوها...</p>
+
+                    }
+
+                    else if (sessions.Count == 0)
+
+                    {
+
+                        <p>هنوز گفتگویی ثبت نشده است.</p>
+
+                    }
+
+                    else
+
+                    {
+
+                        @foreach (var session in sessions)
+
+                        {
+
+                            <button class="btn btn-outline-primary w-100 mb-2"
+                                    @onclick="() => LoadSession(session.ChatSessionId)">
+
+                                گفتگو شماره @session.ChatSessionId
+
+                                <br />
+
+                                <small>@session.StartedAt.ToLocalTime()</small>
+
+                            </button>
+
+                        }
+
+                    }
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="col-md-8">
+
+            <div class="card shadow-sm">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5>دستیار هوشمند سلامت</h5>
+
+                    <button class="btn btn-sm btn-outline-danger"
+                            @onclick="Logout">
+                        خروج از حساب
+                    </button>
+                </div>
+
+                <div class="card-body" style="height:450px; overflow-y:auto;">
+
+                    @foreach (var message in messages)
+
+                    {
+
+                        <div class="mb-3 @(message.SenderType == "Patient" ? "text-end" : "text-start")">
+
+                            <div class="d-inline-block p-3 rounded bg-light">
+
+                                <strong>
+
+                                    @(message.SenderType == "Patient" ? "شما" : "دستیار سلامت")
+
+                                </strong>
+
+                                <p class="mb-0">@message.MessageText</p>
+
+                            </div>
+
+                        </div>
+
+                    }
+
+                    @if (!string.IsNullOrEmpty(errorMessage))
+                    {
+                        <div class="alert alert-danger d-flex justify-content-between align-items-center">
+                            <span>@errorMessage</span>
+
+                            <button class="btn btn-sm btn-danger"
+                                    @onclick="SendMessage"
+                                    disabled="@isLoading">
+                                تلاش مجدد
+                            </button>
+                        </div>
+                    }
+
+                    @if (isLoading)
+
+                    {
+
+                        <p>دستیار در حال پاسخ‌گویی است...</p>
+
+                    }
+
+                </div>
+
+                <div class="card-footer">
+
+                    <div class="input-group">
+
+                        <input class="form-control"
+                               placeholder="پیام خود را بنویسید..."
+                               @bind="userMessage"
+                               @bind:event="oninput"
+                               @onkeydown="HandleKeyDown"
+                               disabled="@isLoading" />
+
+                        <button class="btn btn-primary"
+                                @onclick="SendMessage"
+                                disabled="@(isLoading || string.IsNullOrWhiteSpace(userMessage))">
+
+                            ارسال
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+@code {
+
+    private List<ChatSessionResponse>? sessions;
+
+    private List<ChatMessageResponse> messages = new();
+
+    private string userMessage = string.Empty;
+
+    private string? errorMessage;
+
+    private int? currentSessionId;
+
+    private bool isLoading;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (string.IsNullOrEmpty(Auth.CurrentUser?.Token))
+        {
+            Navigation.NavigateTo("/login");
+            return;
+        }
+
+        await LoadSessions();
+    }
+
+    private async Task LoadSessions()
+
+    {
+
+        try
+
+        {
+
+            sessions = await ChatbotService.GetMySessionsAsync() ?? new();
+
+        }
+
+        catch
+
+        {
+
+            errorMessage = "دریافت تاریخچه گفتگوها با خطا مواجه شد.";
+
+            sessions = new();
+
+        }
+
+    }
+
+    private async Task LoadSession(int sessionId)
+
+    {
+
+        try
+
+        {
+
+            errorMessage = null;
+
+            messages = await ChatbotService.GetSessionMessagesAsync(sessionId) ?? new();
+
+            currentSessionId = sessionId;
+
+        }
+
+        catch
+
+        {
+
+            errorMessage = "دریافت پیام‌های گفتگو با خطا مواجه شد.";
+
+        }
+
+    }
+
+    private async Task SendMessage()
+
+    {
+
+        if (string.IsNullOrWhiteSpace(userMessage) || isLoading)
+
+            return;
+
+        var text = userMessage.Trim();
+
+        if (text.Length < 2 || text.Length > 4000)
+
+        {
+
+            errorMessage = "پیام باید بین ۲ تا ۴۰۰۰ کاراکتر باشد.";
+
+            return;
+
+        }
+
+        isLoading = true;
+
+        errorMessage = null;
+
+
+        try
+
+        {
+
+            var response = await ChatbotService.SendMessageAsync(text);
+            userMessage = string.Empty;
+
+            await LoadSessions();
+
+            var activeSession = sessions?
+
+                .FirstOrDefault(s => s.Status == "Active");
+
+            if (activeSession != null)
+
+                await LoadSession(activeSession.ChatSessionId);
+
+        }
+
+        catch
+
+        {
+
+            errorMessage = "ارسال پیام با خطا مواجه شد. لطفاً دوباره تلاش کنید.";
+
+        }
+
+        finally
+
+        {
+
+            isLoading = false;
+
+        }
+
+    }
+
+    private async Task EndCurrentSession()
+
+    {
+
+        if (currentSessionId == null)
+
+            return;
+
+        try
+
+        {
+
+            await ChatbotService.EndSessionAsync(currentSessionId.Value);
+
+            currentSessionId = null;
+
+            messages = new();
+
+            await LoadSessions();
+
+        }
+
+        catch
+
+        {
+
+            errorMessage = "پایان دادن به گفتگو با خطا مواجه شد.";
+
+        }
+
+    }
+
+    private async Task HandleKeyDown(KeyboardEventArgs e)
+
+    {
+
+        if (e.Key == "Enter")
+
+            await SendMessage();
+
+    }
+    private void Logout()
+    {
+        Auth.Logout();
+        Navigation.NavigateTo("/login");
+    }
+
+}

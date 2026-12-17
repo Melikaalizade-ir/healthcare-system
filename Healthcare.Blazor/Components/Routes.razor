@@ -1,6 +1,13 @@
 ﻿<Router AppAssembly="typeof(Program).Assembly">
     <Found Context="routeData">
-        <RouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)" />
+        <RouteView RouteData="routeData"
+                   DefaultLayout="typeof(Layout.MainLayout)" />
         <FocusOnNavigate RouteData="routeData" Selector="h1" />
     </Found>
+    <NotFound>
+        <PageTitle>صفحه پیدا نشد</PageTitle>
+        <LayoutView Layout="typeof(Layout.MainLayout)">
+            <p>صفحه موردنظر پیدا نشد.</p>
+        </LayoutView>
+    </NotFound>
 </Router>

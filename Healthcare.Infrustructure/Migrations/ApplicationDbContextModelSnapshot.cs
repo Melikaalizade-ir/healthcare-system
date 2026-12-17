@@ -88,6 +88,10 @@ namespace Healthcare.Infrustructure.Migrations
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
 
+                    b.Property<string>("MessageType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("SenderType")
                         .IsRequired()
                         .HasMaxLength(20)

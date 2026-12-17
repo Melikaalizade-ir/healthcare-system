@@ -13,4 +13,5 @@ public class ChatMessage
     public DateTime SentAt { get; set; } = DateTime.UtcNow;
 
     public ChatSession ChatSession { get; set; } = null!;
+    public string MessageType { get; set; } = "Text";
 }
